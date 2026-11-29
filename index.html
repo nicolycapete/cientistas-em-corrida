@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cientistas em Corrida</title>
+<style>
+:root{color-scheme:light dark;--bg:#fdf6ec;--fg:#2a2233;--card:#ffffff;--ac:#7c3aed;--mut:#6b6275;--ok:#16a34a;--bad:#dc2626;--ground:#b9ad9a;--line:#e3d8c8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17131f;--fg:#f3eefb;--card:#241d33;--mut:#a79fb8;--ground:#5a4e72;--line:#3a3150}}
+:root[data-theme="dark"]{--bg:#17131f;--fg:#f3eefb;--card:#241d33;--mut:#a79fb8;--ground:#5a4e72;--line:#3a3150}
+html,body{height:100%}
+body{touch-action:manipulation;-webkit-user-select:none;user-select:none;margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#app{max-width:840px;margin:0 auto;padding:14px}
+h1{font-size:1.3rem;margin:0 0 4px}
+p.sub{margin:0 0 10px;color:var(--mut);font-size:.9rem}
+canvas{width:100%;height:auto;display:block;background:var(--card);border:2px solid var(--line);border-radius:14px;touch-action:manipulation}
+#ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(20,12,32,.55);padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));overflow:auto;z-index:5}
+.box{background:var(--card);border-radius:16px;padding:18px;width:min(560px,100%);box-shadow:0 10px 40px rgba(0,0,0,.35);max-height:100%;overflow:auto}
+.box h2{margin:0 0 8px;font-size:1.2rem}
+.chars{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+button{font:inherit;color:inherit;cursor:pointer}
+.ch,.op{border:2px solid var(--line);background:transparent;border-radius:12px;padding:10px;text-align:left}
+.ch.sel{border-color:var(--ac);background:rgba(124,58,237,.12)}
+.ch .em{height:64px;width:auto;display:block;margin-bottom:4px}.ch b{display:block}.ch small{color:var(--mut)}
+.op{display:block;width:100%;margin:6px 0}
+.op:hover{border-color:var(--ac)}.op.ok{border-color:var(--ok);background:rgba(22,163,74,.15)}.op.bad{border-color:var(--bad);background:rgba(220,38,38,.15)}
+.go{background:var(--ac);color:#fff;border:0;border-radius:12px;padding:12px 20px;font-weight:700;margin-top:8px}
+.fact{margin:10px 0 0;color:var(--mut);font-size:.92rem}
+.res{font-weight:700;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="app">
+  <h1>🧬 Cientistas em Corrida</h1>
+  <p class="sub">Pule com <b>espaço</b>, <b>↑</b> ou toque na tela. De tempos em tempos, uma pergunta aparece!</p>
+  <canvas id="cv"></canvas>
+  <div style="margin-top:8px;text-align:right"><button id="mute" style="border:2px solid var(--line);background:var(--card);border-radius:10px;padding:6px 12px">🔊 Som ligado</button></div>
+</div>
+<div id="ov"><div class="box" id="box"></div></div>
+<script>
+var IMGS=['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'];
+var CH=[{n:"Ana",b:""},{n:"Bia",b:""},{n:"Caio",b:""},{n:"Davi",b:""}];
+CH.forEach(function(c,k){c.img=new Image();c.img.src="data:image/png;base64,"+IMGS[k]});
+var Q=[
+{
+"q": "Em 1936, Bertha Lutz chegou a qual cargo, depois de lutar pelo voto feminino?",
+"o": [
+"Deputada federal",
+"Ministra da Educação",
+"Prefeita do Rio de Janeiro"
+],
+"f": "Ela perdeu o mandato em 1937, com o decreto do Estado Novo."
+},
+{
+"q": "Bertha Lutz era herpetóloga. Qual grupo de animais ela estudou?",
+"o": [
+"Anuros: sapos, rãs e pererecas",
+"Aves da Mata Atlântica",
+"Peixes de água doce"
+],
+"f": "Ela descreveu e classificou anuros brasileiros e dava atenção especial ao canto deles."
+},
+{
+"q": "Em qual museu do Rio de Janeiro Bertha Lutz trabalhou como cientista?",
+"o": [
+"Museu Nacional",
+"Museu do Amanhã",
+"Museu de Arte Moderna"
+],
+"f": "Foi lá que ela trabalhou por décadas, pesquisando principalmente os anuros."
+},
+{
+"q": "Rosalind Franklin usou qual técnica para estudar o DNA?",
+"o": [
+"Difração de raios X",
+"Microscópio eletrônico",
+"Sequenciamento genético"
+],
+"f": "Com raios X, ela obteve imagens muito nítidas do DNA. Seus resultados ajudaram Watson e Crick a propor a dupla hélice, em 1953."
+},
+{
+"q": "Qual formato Rosalind Franklin ajudou a mostrar que o DNA tem?",
+"o": [
+"Hélice, como uma escada em espiral",
+"Cubo",
+"Estrela"
+],
+"f": "Sua famosa Fotografia 51 foi peça-chave para descobrir a estrutura do DNA."
+},
+{
+"q": "Depois do DNA, Rosalind Franklin estudou a estrutura de qual vírus?",
+"o": [
+"Vírus do mosaico do tabaco",
+"Vírus da gripe",
+"Vírus da poliomielite"
+],
+"f": "Seus estudos ajudaram a criar a base da virologia estrutural."
+},
+{
+"q": "Gertrude Elion ganhou o Nobel de Fisiologia ou Medicina, em 1988, por quê?",
+"o": [
+"Pelo desenvolvimento de medicamentos para várias doenças",
+"Pela descoberta da penicilina",
+"Pela estrutura do DNA"
+],
+"f": "Ela dividiu o prêmio com George Hitchings e James Black."
+},
+{
+"q": "Logo depois de se formar, Gertrude Elion não conseguiu uma vaga de pesquisa na pós-graduação. Por quê?",
+"o": [
+"Por ser mulher",
+"Por ter notas baixas",
+"Por falta de vagas na cidade"
+],
+"f": "Mesmo sem doutorado, ela trabalhou cerca de quatro décadas com George Hitchings, na Burroughs Wellcome."
+},
+{
+"q": "Como Gertrude Elion e George Hitchings criavam seus remédios?",
+"o": [
+"Estudando as diferenças bioquímicas entre células saudáveis e as de agentes de doenças",
+"Por tentativa e erro",
+"Copiando remédios antigos"
+],
+"f": "Esse método gerou drogas contra leucemia, malária, gota e herpes."
+},
+{
+"q": "Marie Curie deu ao elemento polônio esse nome em homenagem a:",
+"o": [
+"Sua terra natal, a Polônia",
+"Sua mãe",
+"Uma cidade francesa"
+],
+"f": "Ela descobriu o polônio e o rádio com Pierre Curie, em 1898."
+},
+{
+"q": "Em 1911, Marie Curie ganhou seu segundo Nobel. Em qual área?",
+"o": [
+"Química",
+"Física",
+"Medicina"
+],
+"f": "Foi pelo isolamento do rádio puro, e ela ganhou sozinha. Assim, tornou-se a primeira pessoa a vencer dois Nobels."
+},
+{
+"q": "Qual termo científico foi criado por Marie Curie?",
+"o": [
+"Radioatividade",
+"Fotossíntese",
+"Genoma"
+],
+"f": "Ela também foi a primeira mulher a dar aulas na Sorbonne e, em 1995, a primeira a ter as cinzas no Panteão de Paris por mérito próprio."
+}
+];
+var PAL={k:'#3d2f57',w:'#e8f4ff',b:'#4fc3f7',p:'#c77dff',g:'#5ed36b',d:'#2e9e4f',r:'#ff6b6b',y:'#ffd166',s:'#9aa5b1',h:'#ffffff',c:'#9be7ff',n:'#1976d2'};
+var SPR=[
+['...kkkk...','...kwwk...','...kwwk...','..kwwwwk..','.kwwwwwwk.','.kggggggk.','kgggggggdk','kggggggddk','kddddddddk','.kkkkkkkk.'],
+['.kkkkkkkk.','..kwwwwk..','..khwwwk..','..khwwwk..','..kcccck..','..kcbbbk..','..kcbwbk..','..kcbbbk..','..knnnnk..','...kkkk...'],
+['...kkk....','..kyyyk...','..ksssk...','...ksk....','...ksk.kk.','..ksskkssk','..ksk..sk.','..ksk..sk.','kssssssssk','kkkkkkkkkk'],
+['k...kk...k','.k.kddk.k.','..kddddk..','kkddddddkk','kdwkddwkdk','kddddddddk','kkdrrrrdkk','.kddddddk.','k.kkddkk.k','k..k..k..k']
+].map(function(rows){var c=document.createElement('canvas');c.width=10;c.height=10;var x=c.getContext('2d');rows.forEach(function(r,y){for(var i=0;i<10;i++){var ch=r.charAt(i);if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,y,1,1)}}});return c});
+var HEART=(function(){var rows=['.kkk.kkk.','krrrkrrrk','krwrrrrrk','krrrrrrrk','.krrrrrk.','..krrrk..','...krk...','....k....'];var c=document.createElement('canvas');c.width=9;c.height=8;var x=c.getContext('2d');rows.forEach(function(r,y){for(var i=0;i<9;i++){var ch=r.charAt(i);if(PAL[ch]){x.fillStyle=PAL[ch];x.fillRect(i,y,1,1)}}});return c})();
+function drawHearts(){ctx.imageSmoothingEnabled=false;for(var i=0;i<3;i++){ctx.globalAlpha=i<lives?1:0.25;ctx.drawImage(HEART,14+i*32,12,27,24)}ctx.globalAlpha=1;ctx.imageSmoothingEnabled=true}
+var cv=document.getElementById("cv"),ctx=cv.getContext("2d"),ov=document.getElementById("ov"),box=document.getElementById("box");
+var W=800,H=300,G=245,dpr=Math.min(window.devicePixelRatio||1,2);
+cv.width=W*dpr;cv.height=H*dpr;ctx.scale(dpr,dpr);
+var st="menu",ch=CH[0],py=G,pv=0,obs=[],speed=280,score=0,lives=3,nextQ=250,inv=0,sp=300,ok=0,asked=0,last=0,off=0,pool=[],best=0,cur=null;
+try{best=+localStorage.getItem("cc-best")||0}catch(e){}
+function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function show(h){box.innerHTML=h;ov.style.display="flex"}
+function hide(){ov.style.display="none"}
+var ST=["⏳ Quatro estudantes de universidade encontram, no laboratório do campus, uma máquina do tempo antiga, coberta de poeira. Na tela, uma mensagem pisca: “As histórias das mulheres da ciência estão sendo esquecidas. Ajude a lembrar delas!”","🚀 A máquina leva o estudante que você escolher ao passado para encontrar quatro cientistas: Marie Curie, Rosalind Franklin, Gertrude Elion e Bertha Lutz. Mas o caminho entre uma época e outra está cheio de obstáculos de laboratório!","🔬 Corra e pule para desviar de tubos de ensaio e micróbios. A cada parada da viagem, uma pergunta aparece, e cada acerto vale +100 pontos extras. Você tem 3 vidas ❤️. Depois da última parada, a viagem termina e o placar aparece!"];
+function story(i){st="menu";var fim=i>=ST.length-1;show("<h2>Máquina do tempo ⏳</h2><p style='font-size:1.05rem;line-height:1.5'>"+ST[i]+"</p><p class='fact'>"+(i+1)+" de "+ST.length+"</p><button class='go' data-a='"+(fim?"menu":"story")+"' data-n='"+(i+1)+"'>"+(fim?"Escolher meu personagem":"Próximo")+"</button>"+(fim?"":" <button class='go' data-a='menu' style='background:var(--mut)'>Pular</button>"))}
+function menu(){
+ st="menu";
+ var h="<h2>Qual estudante vai viajar?</h2><input id='pn' maxlength='12' placeholder='Seu nome (para o ranking)' value='"+esc(pname)+"' style='width:100%;box-sizing:border-box;padding:10px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit'><p id='nw' style='color:var(--bad);font-weight:700;margin:6px 0 0;min-height:1.3em'></p><div class=\"chars\">";
+ CH.forEach(function(c,i){h+="<button class=\"ch"+(c===ch?" sel":"")+"\" data-c=\""+i+"\"><img class=\"em\" src=\"data:image/png;base64,"+IMGS[i]+"\" alt=\"\"><b>"+c.n+"</b><small>"+c.b+"</small></button>"});
+ h+="</div><p class=\"fact\">Desvie dos obstáculos e responda às perguntas: cada acerto vale +100 no placar final. Você tem 3 vidas ❤️"+(best?" · Recorde: "+best:"")+"</p><button class=\"go\" data-a=\"start\">Jogar</button> <button class='go' data-a='rank' style='background:var(--mut)'>🏆 Ranking</button>";
+ show(h)
+}
+function start(){hide();pool=shuf(Q);py=G;pv=0;obs=[];speed=280;score=0;lives=3;nextQ=250;inv=0;sp=300;ok=0;asked=0;sfx('tm');st="intro";pt=0;tmOn=true;tmx=37;tmg=0;pcx=85;pal=0;last=performance.now()}
+function jump(){if(st==="play"&&py>=G){pv=-760;sfx('jump')}}
+function over(){if(st==="outro"||st==="over")return;hide();if(!(asked>=Q.length&&lives>0)){fin();return}sfx('tm');st="outro";pt=0;obs=[];py=G;pv=0;inv=0;tmOn=true;tmx=W+40;tmg=0;pcx=85;pal=1}
+function fin(){
+ st="over";sfx(asked>=Q.length&&lives>0?'win':'over');
+ var dist=Math.floor(score),extra=ok*100,total=dist+extra,novo=total>best;if(novo){best=total;try{localStorage.setItem("cc-best",best)}catch(e){}}var rk=saveRank(total);
+ show("<h2>"+(asked>=Q.length&&lives>0?"🎉 Você respondeu todas as perguntas!":"🏁 Placar final")+"</h2><table style='width:100%;border-collapse:collapse;margin:8px 0'><tr><td style='padding:6px 0'>🏃 Distância percorrida</td><td style='text-align:right'><b>"+dist+"</b></td></tr><tr><td style='padding:6px 0'>🔬 Perguntas certas ("+ok+" de "+asked+") × 100</td><td style='text-align:right'><b>+"+extra+"</b></td></tr><tr style='border-top:2px solid var(--line);font-size:1.15rem'><td style='padding:8px 0'><b>Total</b></td><td style='text-align:right'><b>"+total+"</b></td></tr></table><p class='fact'>"+(novo?"🏆 Novo recorde!":"Recorde: "+best)+"</p><button class=\"go\" data-a=\"start\">Jogar de novo</button> <button class='go' data-a='rankf' style='background:#0f766e'>🏆 Ver ranking</button> <button class=\"go\" data-a=\"menu\" style=\"background:var(--mut)\">Trocar personagem</button>");finHtml=box.innerHTML;lastRk=rk
+}
+function quiz(){
+ st="quiz";asked++;sfx('q');
+ if(!pool.length)pool=shuf(Q);
+ cur=pool.pop();
+ var ops=shuf(cur.o.map(function(t,i){return{t:t,r:i===0}}));cur.s=ops;
+ var h="<h2>Pergunta "+asked+" 🔬</h2><p>"+cur.q+"</p>";
+ ops.forEach(function(o,i){h+="<button class=\"op\" data-i=\""+i+"\">"+o.t+"</button>"});
+ show(h)
+}
+function answer(i){
+ var o=cur.s,right=o[i].r;
+ var btns=box.querySelectorAll(".op");
+ btns.forEach(function(b,k){b.disabled=true;if(o[k].r)b.classList.add("ok");else if(k===i)b.classList.add("bad")});
+ if(right){ok++;sfx('ok')}else{lives--;sfx('bad')}
+ box.insertAdjacentHTML("beforeend","<div class=\"res\">"+(right?"✅ Correto! +100 pontos extras no placar final":"❌ Não foi dessa vez"+(lives>0?" (−1 vida)":""))+"</div><p class=\"fact\">"+cur.f+"</p><button class=\"go\" data-a=\"cont\">Continuar</button>")
+}
+function cont(){if(lives<=0||asked>=Q.length){over();return}hide();obs=[];inv=1.5;sp=400;st="play";last=performance.now()}
+box.addEventListener("click",function(e){
+ var t=e.target.closest("button");if(!t||t.disabled)return;if(t.dataset.i===undefined)sfx('click');
+ if(t.dataset.c!==undefined){ch=CH[+t.dataset.c];menu();return}
+ if(t.dataset.i!==undefined){answer(+t.dataset.i);return}
+ var a=t.dataset.a;
+ if(a==="start")tryStart();else if(a==="menu")menu();else if(a==="story")story(+t.dataset.n);else if(a==="cont")cont();else if(a==="rank"||a==="rankf"){clearArm=false;rankFrom=a==="rankf"?'fin':'menu';rankScreen()}else if(a==="backfin"){st='over';box.innerHTML=finHtml}else if(a==="clear"){clearArm=true;rankScreen()}else if(a==="clearok"){var cp=document.getElementById('cp');if(cp&&cp.value===ADMIN){try{localStorage.removeItem('cc-rank')}catch(e){}clearArm=false;rankScreen()}else{var cw=document.getElementById('cpw');if(cw)cw.textContent='Senha incorreta.'}}
+});
+document.addEventListener("keydown",function(e){if(e.target.tagName==="INPUT")return;if(e.code==="Space"||e.code==="ArrowUp"){e.preventDefault();jump()}});
+document.addEventListener("pointerdown",function(e){if(st==="play"&&!e.target.closest("button")){e.preventDefault();jump()}});
+function update(dt){
+ speed=Math.min(280+score*0.35,620);score+=dt*speed*0.04;off=(off+speed*dt)%40;if(tmOn){tmx-=speed*dt;tmg=Math.max(0,tmg-dt*0.5);if(tmx<-150)tmOn=false}
+ pv+=2400*dt;py+=pv*dt;if(py>=G){py=G;pv=0}
+ sp-=speed*dt;
+ if(sp<=0){var s=[30,40,50][Math.floor(Math.random()*3)];obs.push({x:W+20,s:s,k:Math.floor(Math.random()*4),e:["🧪","⚗️","🔬","🦠"][Math.floor(Math.random()*4)]});sp=320+Math.random()*320+speed*0.3}
+ for(var i=obs.length-1;i>=0;i--){obs[i].x-=speed*dt;if(obs[i].x<-60)obs.splice(i,1)}
+ inv-=dt;
+ if(inv<=0){
+  for(var k=0;k<obs.length;k++){var o=obs[k];
+   if(85+20>o.x+6&&85-20<o.x+o.s-6&&py>G-o.s+8){lives--;inv=1.5;sfx('hit');if(lives<=0){over();return}break}}
+ }
+ if(score>=nextQ){nextQ+=250;quiz()}
+}
+function draw(){
+ var cs=getComputedStyle(document.documentElement),fg=cs.getPropertyValue("--fg").trim(),gr=cs.getPropertyValue("--ground").trim(),mu=cs.getPropertyValue("--mut").trim();
+ ctx.clearRect(0,0,W,H);
+ ctx.strokeStyle=gr;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,G+2);ctx.lineTo(W,G+2);ctx.stroke();
+ ctx.fillStyle=gr;for(var x=-off;x<W;x+=40)ctx.fillRect(x,G+12,14,3);
+ ctx.textBaseline="alphabetic";
+ ctx.imageSmoothingEnabled=false;obs.forEach(function(o){ctx.drawImage(SPR[o.k],o.x,G-o.s,o.s,o.s)});ctx.imageSmoothingEnabled=true;
+ if(tmOn)drawTM(tmx,tmg);if(!(inv>0&&Math.floor(inv*10)%2===0)){var im=ch.img;if(im.complete){var ph=84,pw=ph*im.naturalWidth/im.naturalHeight;ctx.globalAlpha=pal;ctx.drawImage(im,pcx-pw/2,py-ph,pw,ph);ctx.globalAlpha=1}}
+ ctx.font="22px serif";ctx.fillStyle=fg;var h="";for(var i=0;i<lives;i++)h+="❤️";drawHearts();
+ ctx.font="bold 18px system-ui,sans-serif";ctx.textAlign="right";ctx.fillStyle=fg;ctx.fillText("Distância "+Math.floor(score),W-14,32);
+ ctx.font="14px system-ui,sans-serif";ctx.fillStyle=mu;ctx.fillText("Acertos "+ok+"/"+asked,W-14,54);ctx.textAlign="left"
+}
+var AC=null,sfxOn=true,musicOn=true,mGain=null,sGain=null,mTimer=null,mNext=0,mStep=0;
+var MEL=[523,0,659,784,659,0,523,0,587,0,698,880,698,0,587,0,659,0,784,988,784,0,659,0,523,587,659,0,523,0,0,0,784,0,659,523,659,0,784,0,880,0,698,587,698,0,880,0,784,0,659,523,587,0,659,0,523,0,392,0,523,0,0,0];
+var BAS=[131,175,196,131];
+function audioInit(){if(AC){if(AC.state==='suspended')AC.resume();return}try{AC=new (window.AudioContext||window.webkitAudioContext)();mGain=AC.createGain();mGain.gain.value=musicOn?0.12:0;mGain.connect(AC.destination);sGain=AC.createGain();sGain.gain.value=0.25;sGain.connect(AC.destination)}catch(e){AC=null}}
+function tone(f,t0,d,type,g,dest,f2){var o=AC.createOscillator(),v=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);v.gain.setValueAtTime(g,t0);v.gain.exponentialRampToValueAtTime(0.001,t0+d);o.connect(v);v.connect(dest);o.start(t0);o.stop(t0+d+0.02)}
+function mSched(){if(!AC)return;while(mNext<AC.currentTime+0.3){var s=mStep%64,f=MEL[s];if(f)tone(f,mNext,0.18,'square',0.5,mGain);if(s%2===0)tone(BAS[Math.floor(s/8)%4],mNext,0.2,'triangle',0.9,mGain);mNext+=0.2;mStep++}}
+function startMusic(){if(!AC||mTimer)return;mNext=AC.currentTime+0.1;mTimer=setInterval(mSched,100)}
+function sfx(n){if(!AC||!sfxOn)return;var t=AC.currentTime;
+ if(n==='jump')tone(320,t,0.16,'square',0.5,sGain,760);
+ else if(n==='hit')tone(200,t,0.3,'sawtooth',0.7,sGain,50);
+ else if(n==='click')tone(660,t,0.05,'square',0.35,sGain);
+ else if(n==='q'){tone(880,t,0.1,'triangle',0.7,sGain);tone(1175,t+0.12,0.18,'triangle',0.7,sGain)}
+ else if(n==='ok'){[523,659,784,1047].forEach(function(f,i){tone(f,t+i*0.09,0.14,'square',0.5,sGain)})}
+ else if(n==='bad'){tone(220,t,0.25,'sawtooth',0.6,sGain,110);tone(147,t+0.22,0.35,'sawtooth',0.6,sGain,80)}
+ else if(n==='tm'){tone(150,t,1.1,'sawtooth',0.35,sGain,1400);tone(300,t+0.1,1.0,'square',0.2,sGain,2200)}
+ else if(n==='win'){[523,659,784,1047,784,1047,1319].forEach(function(f,i){tone(f,t+i*0.13,0.2,'square',0.5,sGain)})}
+ else if(n==='over'){[392,330,262,196].forEach(function(f,i){tone(f,t+i*0.2,0.3,'triangle',0.8,sGain)})}
+}
+function gest(){audioInit();startMusic()}
+document.addEventListener('pointerdown',gest);document.addEventListener('keydown',gest);
+document.addEventListener('visibilitychange',function(){if(!AC)return;if(document.hidden)AC.suspend();else AC.resume()});
+document.getElementById('mute').addEventListener('click',function(){musicOn=!musicOn;sfxOn=musicOn;if(mGain)mGain.gain.value=musicOn?0.12:0;this.textContent=musicOn?'🔊 Som ligado':'🔇 Som desligado';this.blur()});
+var pname='',sessName='';
+var ADMIN='villanelle24';
+var clearArm=false,rankFrom='menu',finHtml='',lastRk=null;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+function loadRank(){try{var r=JSON.parse(localStorage.getItem('cc-rank')||'[]');if(!Array.isArray(r))return[];var m=Object.create(null),o=[];r.forEach(function(x){var k=String(x.n).trim().toLowerCase();if(m[k]){if(x.s>m[k].s){m[k].s=x.s;m[k].t=x.t}}else{m[k]=x;o.push(x)}});return o}catch(e){return[]}}
+function saveRank(total){var n=(pname||'').trim()||'Jogador';try{localStorage.setItem('cc-name',pname)}catch(x){}var r=loadRank(),en=null,key=n.toLowerCase();r.forEach(function(x){if(String(x.n).trim().toLowerCase()===key)en=x});if(en){if(total>en.s){en.s=total;en.t=Date.now()}}else{en={n:n,s:total,t:Date.now()};r.push(en)}r.sort(function(a,b){return b.s-a.s||a.t-b.t});var pos=r.indexOf(en);try{localStorage.setItem('cc-rank',JSON.stringify(r))}catch(x){}return{r:r,pos:pos,n:n,s:en.s}}
+function rankHtml(k){var m=['🥇','🥈','🥉'];var h=`<h3 style='margin:14px 0 6px'>🏆 Ranking</h3><div style='max-height:50vh;overflow:auto'><table style='width:100%;border-collapse:collapse'>`;k.r.forEach(function(x,i){h+=`<tr style='${i===k.pos?'background:rgba(124,58,237,.18);font-weight:700':''}'><td style='padding:4px 6px'>${m[i]||(i+1)+'º'}</td><td>${esc(x.n)}</td><td style='text-align:right;padding-right:6px'>${x.s}</td></tr>`});h+='</table></div>';if(k.pos>=10)h+=`<p class='fact'>Você fez ${k.s} pontos e ficou fora do top 10.</p>`;return h}
+function tryStart(){var n=(pname||'').trim(),k=n.toLowerCase(),msg='';if(!n)msg='Digite seu nome para jogar.';else if(k!==sessName&&loadRank().some(function(x){return String(x.n).trim().toLowerCase()===k}))msg='Esse nome já está em uso. Escolha outro, por favor.';if(msg){if(!document.getElementById('nw'))menu();var w=document.getElementById('nw');if(w)w.textContent=msg;return}sessName=k;start()}
+function rankScreen(){st='menu';var r=loadRank();var h=r.length?rankHtml({r:r,pos:rankFrom==='fin'&&lastRk?lastRk.pos:-1,s:lastRk?lastRk.s:0}):`<h3 style='margin:0 0 6px'>🏆 Ranking</h3><p class='fact'>Ainda não há jogadores. Seja o primeiro!</p>`;h+=`<button class='go' data-a='${rankFrom==='fin'?'backfin':'menu'}'>Voltar</button> ${clearArm?`<div style='margin-top:10px'><input id='cp' type='password' placeholder='Senha do organizador' style='width:100%;box-sizing:border-box;padding:10px;border:2px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit'><p id='cpw' style='color:var(--bad);font-weight:700;margin:6px 0 0;min-height:1.3em'></p><button class='go' data-a='clearok' style='background:var(--bad)'>Apagar tudo</button></div>`:`<button class='go' data-a='clear' style='background:var(--bad)'>Limpar ranking</button>`}`;show(h)}
+box.addEventListener('input',function(e){if(e.target.id==='pn'){pname=e.target.value.slice(0,12);var w=document.getElementById('nw');if(w)w.textContent=''}});
+var tmOn=false,tmx=0,tmg=0,tmt=0,pcx=85,pal=1,pt=0;
+function drawTM(x,g){var y=G-120;ctx.fillStyle='#2b2233';ctx.fillRect(x-4,y-4,104,124);ctx.fillStyle='#6a4bc4';ctx.fillRect(x,y,96,120);ctx.fillStyle='#8b6df0';ctx.fillRect(x,y,96,6);ctx.fillRect(x,y,6,120);ctx.fillStyle=Math.floor(tmt*3)%2?'#ffd166':'#ff9f43';ctx.fillRect(x+36,y-14,24,10);ctx.fillStyle='#2b2233';ctx.fillRect(x+44,y-4,8,4);var cols=['#7fe3ff','#c77dff','#4fc3f7'],t=Math.floor(tmt*8),on=g>0.15;ctx.globalAlpha=on?0.4+0.6*g:1;for(var i=0;i<12;i++)for(var j=0;j<15;j++){ctx.fillStyle=on?cols[(i+j+t)%3]:'#2b2d5c';ctx.fillRect(x+12+i*6,y+18+j*6,6,6)}ctx.globalAlpha=1;ctx.fillStyle='#2b2233';ctx.fillRect(x+10,y+16,76,2);ctx.fillRect(x+10,y+108,76,2);ctx.fillRect(x+10,y+16,2,94);ctx.fillRect(x+84,y+16,2,94)}
+function introStep(dt){
+ pt+=dt;
+ if(pt<0.5){tmg=pt/0.5;pal=0}
+ else if(pt<1.3){tmg=1;pal=(pt-0.5)/0.8}
+ else if(pt<1.8){tmg=1-(pt-1.3)/0.5*0.7;pal=1}
+ else{tmg=0.3;pal=1;st="play"}
+}
+function outroStep(dt){
+ pt+=dt;
+ off=(off+(pt<2.4?300:0)*dt)%40;
+ if(pt<1.2){var k=pt/1.2;k=1-(1-k)*(1-k);tmx=W+40-(W+40-520)*k;tmg=0}
+ else if(pt<2.4){tmx=520;pcx=85+(568-85)*((pt-1.2)/1.2);tmg=(pt-1.2)/1.2}
+ else if(pt<3.1){tmg=1;pcx=568;pal=1-(pt-2.4)/0.7}
+ else if(pt<3.6){pal=0;tmg=1-(pt-3.1)/0.5}
+ else{tmOn=false;pcx=85;pal=1;fin()}
+}
+function loop(now){
+ var dt=Math.min((now-last)/1000,0.05);last=now;
+ tmt+=dt;if(st==="play")update(dt);else if(st==="intro")introStep(dt);else if(st==="outro")outroStep(dt);
+ draw();requestAnimationFrame(loop)
+}
+story(0);requestAnimationFrame(function(n){last=n;loop(n)});
+</script>
+</body>
+</html>
